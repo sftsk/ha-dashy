@@ -46,6 +46,30 @@ type OptimisticClimateMode = ClimateAction | "off";
 
 const CLIMATE_OPTIMISM_TIMEOUT_MS = 15_000;
 
+function dependencies(config: DashboardConfig) {
+  const { environment, media, climate } = config;
+  return {
+    weather: [config.weather.entity],
+    environment: [environment.temperatureEntity, environment.humidityEntity],
+    scenes: config.sceneTiles.map(tile => tile.entity),
+    controls: [...config.controls.map(control => control.entity), climate?.entity,
+      ...Object.values(climate?.actions ?? {}).flatMap(action => [
+        stateEntityId(action), scriptEntityId(action),
+      ])],
+    badges: config.badges.flatMap(badge => [badge.entity, badge.visibility.entity]),
+    media: [...media.players.map(player => player.entity),
+      media.sonos?.playerEntity, media.sonos?.favoritesSensorEntity],
+  };
+}
+
+function dashboardEntities(groups: ReturnType<typeof dependencies>): string[] {
+  return [...new Set(Object.values(groups).flat().filter((id): id is string => !!id))];
+}
+
+const regions = ["weather", "environment", "scenes", "controls", "media"] as const;
+type Region = typeof regions[number];
+type Layout = { preset: "x2" | "xl" | "tablet"; sections: Region[] };
+
 export class DashyDashboardPanel extends HTMLElement {
   private readonly view: ShadowRoot;
   private readonly mediaTracker = new MediaActivityTracker();
@@ -56,6 +80,11 @@ export class DashyDashboardPanel extends HTMLElement {
     OptimisticMediaStart
   >();
   private config: DashboardConfig = panelConfigToDashboardConfig(undefined);
+  private layout?: Layout;
+  private groups = dependencies(this.config);
+  private watched = dashboardEntities(this.groups);
+  private readonly debug = new URLSearchParams(location.search).has("dashyDebug");
+  private readonly rendered = new Map<string, string>();
   private sampler = new ChartSampler(this.config.environment.maxSamples);
   private clockTimer: number | undefined;
   private mediaProgressTimer: number | undefined;
@@ -89,38 +118,123 @@ export class DashyDashboardPanel extends HTMLElement {
 
   connectedCallback(): void {
     this.lockPageOverflow();
+    this.dataset.dashyVersion = "2.97.0";
+    if (this.debug) {
+      this.dataset.dashyWrites = "0";
+      this.dataset.dashyStarted = new Date(performance.timeOrigin).toISOString();
+      this.dataset.dashyNavigation = (performance.getEntriesByType("navigation")[0] as
+        PerformanceNavigationTiming | undefined)?.type ?? "unknown";
+    }
+    this.rendered.clear();
     this.renderShell();
+    document.addEventListener("visibilitychange", this.onVisibility);
     this.view.addEventListener("click", this.handleClick);
-    this.updateClock();
-    this.clockTimer = window.setInterval(() => this.updateClock(), 15_000);
-    this.mediaProgressTimer = window.setInterval(() => {
-      this.updateMediaProgress();
-      this.updateClimateProgress();
-    }, 1_000);
+    this.onVisibility();
+  }
+
+  private readonly onVisibility = (): void => {
+    this.stopTimers();
+    if (document.hidden) return;
+    this.sampleEnvironment();
+    if (this.layout) {
+      this.updateClock();
+      this.scheduleMinute();
+    } else {
+      this.clockTimer = window.setInterval(() => this.updateClock(), 15_000);
+      this.startProgress();
+    }
     this.updateAll();
     void this.refreshSonosArtwork();
+  };
+
+  private scheduleMinute(): void {
+    this.clockTimer = window.setTimeout(() => {
+      this.updateClock();
+      this.scheduleMinute();
+    }, 60_000 - Date.now() % 60_000);
+  }
+
+  private startProgress(): void {
+    if (this.mediaProgressTimer !== undefined) return;
+    this.mediaProgressTimer = window.setInterval(() => {
+      if (!this.layout || this.config.media.players.length) this.updateMediaProgress();
+      if (!this.layout || this.config.climate) this.updateClimateProgress();
+      this.syncProgress();
+    }, 1_000);
+  }
+
+  private syncProgress(): void {
+    if (!this.layout || !this.isConnected || document.hidden) return;
+    const climate = this.config.climate;
+    const playing = this.config.media.players.some(
+      player => this.currentHass?.states[player.entity]?.state === "playing",
+    );
+    const timed = climate && TIMED_CLIMATE_ACTIONS.some(
+      key => climate.actions[key]?.durationSeconds && this.isTimedClimateActionActive(climate, key),
+    );
+    if (playing || timed || this.currentOptimisticClimateMode()) this.startProgress();
+    else if (this.mediaProgressTimer !== undefined) {
+      window.clearInterval(this.mediaProgressTimer);
+      this.mediaProgressTimer = undefined;
+    }
   }
 
   disconnectedCallback(): void {
+    document.removeEventListener("visibilitychange", this.onVisibility);
     this.view.removeEventListener("click", this.handleClick);
+    this.stopTimers();
+    this.rendered.clear();
+    if (this.toastTimer !== undefined) window.clearTimeout(this.toastTimer);
+    this.restorePageOverflow();
+  }
+
+  private stopTimers(): void {
     if (this.clockTimer !== undefined) {
       window.clearInterval(this.clockTimer);
     }
     if (this.mediaProgressTimer !== undefined) {
       window.clearInterval(this.mediaProgressTimer);
     }
-    if (this.toastTimer !== undefined) {
-      window.clearTimeout(this.toastTimer);
-    }
-    this.restorePageOverflow();
+    this.clockTimer = undefined;
+    this.mediaProgressTimer = undefined;
   }
 
   set hass(value: HassLike | undefined) {
+    const previous = this.currentHass;
     this.currentHass = value;
+    // HA replaces changed state objects. Mutable mock clients still need a refresh.
+    const comparable = previous && value && previous.states !== value.states &&
+        previous.formatEntityState === value.formatEntityState &&
+        previous.formatEntityAttributeValue === value.formatEntityAttributeValue &&
+        previous.callWS === value.callWS;
+    if (comparable && this.watched.every(id => previous.states[id] === value.states[id])) return;
     this.reconcileOptimisticStates(value);
     this.reconcileOptimisticClimateMode(value);
-    this.sampleEnvironment();
+    if (this.layout && comparable) {
+      const changed = (group: keyof typeof this.groups) =>
+        this.groups[group].some(id => id && previous.states[id] !== value.states[id]);
+      const media = changed("media");
+      if (media) this.mediaTracker.update(this.config.media.players, value);
+      if (!this.isConnected || document.hidden) return;
+      if (changed("badges")) this.updateBadges();
+      if (changed("weather")) this.updateWeather();
+      if (changed("environment")) {
+        this.sampleEnvironment();
+        this.updateEnvironment();
+      }
+      if (changed("scenes")) this.updateScenes();
+      const controls = changed("controls");
+      if (controls) this.updateControls();
+      if (media) {
+        this.updateMedia();
+        void this.refreshSonosArtwork();
+      }
+      if (controls || media) this.syncProgress();
+      return;
+    }
     this.mediaTracker.update(this.config.media.players, value);
+    if (!this.isConnected || document.hidden) return;
+    this.sampleEnvironment();
     this.updateAll();
     void this.refreshSonosArtwork();
   }
@@ -130,9 +244,20 @@ export class DashyDashboardPanel extends HTMLElement {
   }
 
   set panel(value: PanelInfo | undefined) {
+    if (value === this.currentPanel && this.layout) return;
     this.currentPanel = value;
+    const previousLayout = this.layout;
+    this.layout = (value?.config as { layout?: Layout } | undefined)?.layout;
     this.config = panelConfigToDashboardConfig(value?.config);
+    this.groups = dependencies(this.config);
+    this.watched = dashboardEntities(this.groups);
     this.sampler = new ChartSampler(this.config.environment.maxSamples);
+    if (this.isConnected && (previousLayout || this.layout)) {
+      this.rendered.clear();
+      this.renderShell();
+      this.onVisibility();
+      return;
+    }
     this.updateAll();
     void this.refreshSonosArtwork();
   }
@@ -502,6 +627,7 @@ export class DashyDashboardPanel extends HTMLElement {
       version,
     };
     this.updateControls();
+    this.syncProgress();
 
     return () => {
       if (this.optimisticClimateMode?.version !== version) {
@@ -737,6 +863,9 @@ export class DashyDashboardPanel extends HTMLElement {
   }
 
   private renderShell(): void {
+    const sections = this.layout?.sections ?? regions;
+    if (this.layout) this.dataset.display = this.layout.preset;
+    else delete this.dataset.display;
     this.view.innerHTML = `
       <style>${styles}</style>
       <main class="dashboard" part="dashboard">
@@ -747,21 +876,34 @@ export class DashyDashboardPanel extends HTMLElement {
           </div>
           <section class="badge-row" data-region="badges" aria-label="Alerts and status" hidden></section>
         </header>
-        <section data-region="weather"></section>
-        <section data-region="environment"></section>
-        <section class="scene-grid" data-region="scenes"></section>
-        <section data-region="controls"></section>
-        <section data-region="media"></section>
+        ${sections.filter(key => regions.includes(key)).map(key =>
+          `<section class="${key === "scenes" ? "scene-grid" : ""}" data-region="${key}"></section>`
+        ).join("")}
       </main>
       <div class="toast" role="status" aria-live="polite"></div>
     `;
   }
 
   private updateAll(): void {
-    if (!this.view.querySelector("[data-region='date']")) {
+    if (!this.isConnected || document.hidden) {
       return;
     }
 
+    if (this.layout) {
+      if (!this.rendered.has("time")) this.updateClock();
+      if (this.config.badges.length) this.updateBadges();
+      for (const key of this.layout.sections) {
+        switch (key) {
+          case "weather": this.updateWeather(); break;
+          case "environment": this.updateEnvironment(); break;
+          case "scenes": this.updateScenes(); break;
+          case "controls": this.updateControls(); break;
+          case "media": this.updateMedia(); break;
+        }
+      }
+      this.syncProgress();
+      return;
+    }
     this.updateClock();
     this.updateBadges();
     this.updateWeather();
@@ -789,9 +931,7 @@ export class DashyDashboardPanel extends HTMLElement {
       this.isBadgeVisible(badge),
     );
     if (badges.length === 0) {
-      if (target.innerHTML !== "") {
-        target.innerHTML = "";
-      }
+      this.setRegion("badges", "");
       target.hidden = true;
       return;
     }
@@ -1026,6 +1166,7 @@ export class DashyDashboardPanel extends HTMLElement {
     label: string,
     progressPercent?: number,
   ): string {
+    if (this.layout && !this.config.climate?.actions[action]) return "";
     const progress = progressPercent ?? 0;
     const classes = [
       "climate-action-button",
@@ -1150,6 +1291,7 @@ export class DashyDashboardPanel extends HTMLElement {
 
   private async refreshSonosArtwork(): Promise<void> {
     const hass = this.currentHass;
+    if (!this.isConnected || document.hidden) return;
     const sonos = this.config.media.sonos;
     if (!sonos || !hass?.callWS) {
       this.resetSonosArtwork();
@@ -1387,6 +1529,13 @@ export class DashyDashboardPanel extends HTMLElement {
   }
 
   private updateMediaProgress(): void {
+    const progress = this.view.querySelector<HTMLElement>(
+      '[data-region="media"] .progress span',
+    );
+    if (!progress) {
+      return;
+    }
+
     const hass = this.effectiveHass();
     const mode = getMediaDisplayMode(
       this.config.media,
@@ -1394,13 +1543,6 @@ export class DashyDashboardPanel extends HTMLElement {
       hass,
     );
     if (mode.kind !== "player") {
-      return;
-    }
-
-    const progress = this.view.querySelector<HTMLElement>(
-      '[data-region="media"] .progress span',
-    );
-    if (!progress) {
       return;
     }
 
@@ -1445,6 +1587,7 @@ export class DashyDashboardPanel extends HTMLElement {
   }
 
   private sampleEnvironment(): void {
+    if (this.layout && !this.config.environment.temperatureEntity) return;
     const temperature = parseStateNumber(
       this.entity(this.config.environment.temperatureEntity),
     );
@@ -1458,6 +1601,7 @@ export class DashyDashboardPanel extends HTMLElement {
     const entity = this.currentHass?.states[entityId];
     const optimisticState = this.optimisticStates.get(entityId);
     const optimisticMediaStart = this.optimisticMediaStarts.get(entityId);
+    if (this.layout && entity && !optimisticMediaStart && optimisticState === undefined) return entity;
     if (!entity && !optimisticMediaStart) {
       return entity;
     }
@@ -1490,6 +1634,9 @@ export class DashyDashboardPanel extends HTMLElement {
       return undefined;
     }
 
+    if (!this.optimisticStates.size && !this.optimisticMediaStarts.size) {
+      return this.currentHass;
+    }
     const states = { ...this.currentHass.states };
     for (const entityId of new Set([
       ...this.optimisticStates.keys(),
@@ -1505,9 +1652,13 @@ export class DashyDashboardPanel extends HTMLElement {
   }
 
   private setRegion(region: string, html: string): void {
+    // Compare source strings: browsers normalize SVG and attributes on serialization.
+    if (!this.isConnected || document.hidden || this.rendered.get(region) === html) return;
     const target = this.view.querySelector(`[data-region="${region}"]`);
-    if (target && target.innerHTML !== html) {
+    if (target) {
       target.innerHTML = html;
+      this.rendered.set(region, html);
+      if (this.debug) this.dataset.dashyWrites = String(Number(this.dataset.dashyWrites) + 1);
     }
   }
 }
@@ -1767,6 +1918,18 @@ const styles = `
     overflow: hidden;
     overflow: clip;
   }
+
+  :host([data-display]) .dashboard { overflow-y: auto; overscroll-behavior: contain }
+  :host([data-display]) .scene-grid:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :host([data-display]) .scene-tile { max-height: 110px; width: 100%; aspect-ratio: auto; min-height: 76px }
+  :host([data-display]) .scene-tile span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  :host([data-display]) .dashboard > * { flex-shrink: 0 }
+  :host([data-display]) [data-region="media"]:empty { display: none }
+  :host([data-display="x2"]) .dashboard { padding: 8px; gap: 6px }
+  :host([data-display="xl"]) .dashboard { padding: 18px; gap: 12px }
+  :host([data-display="tablet"]) .dashboard { max-width: 900px; padding: 24px; gap: 16px }
 
   .dashboard-header {
     display: grid;

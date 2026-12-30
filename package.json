@@ -1,17 +1,24 @@
 {
   "name": "dashy-home-assistant-kiosk",
-  "version": "0.1.0",
+  "version": "2.97.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:card": "tsc --noEmit && vite build --config vite.card.mjs && node scripts/check-card.mjs",
+    "test:browser": "node scripts/card-browser.mjs",
+    "bench": "node --expose-gc scripts/bench.mjs",
+    "demo": "node scripts/demo.mjs",
+    "build:integration": "tsc --noEmit && vite build --config vite.integration.mjs && python3 scripts/package-integration.py",
+    "test:integration": "python3 -m unittest discover -s test -p \"test_*.py\"",
+    "bench:panel": "node --expose-gc scripts/bench-panel.mjs"
   },
-  "dependencies": {},
   "devDependencies": {
     "jsdom": "^26.1.0",
+    "playwright": "1.66.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vitest": "^3.1.4"

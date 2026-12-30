@@ -4,3 +4,7 @@ dist/
 .DS_Store
 coverage/
 dashy.config.local.json
+screenshots/
+__pycache__/
+.venv/
+custom_components/dashy/panel.js

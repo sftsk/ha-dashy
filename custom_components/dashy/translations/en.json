@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Dashy dashboard",
+        "description": "Choose a unique name and at least one entity. Open Dashy Panel in the sidebar for the list of dashboards.",
+        "data": {
+          "path": "Dashboard URL name",
+          "preset": "Display",
+          "sections": "Sections in display order",
+          "weather": "Weather",
+          "temperature": "Indoor temperature",
+          "humidity": "Indoor humidity",
+          "tiles": "Scene tiles and toggles",
+          "controls": "Control rows",
+          "climate": "Air conditioner",
+          "cool": "Cooling script",
+          "sleep": "Sleep script",
+          "clean_air": "Clean air script",
+          "players": "Media players",
+          "alerts": "Alert badges",
+          "sonos_player": "Sonos favourites player",
+          "favorites": "Sonos favourites sensor",
+          "import_legacy": "Import existing 2.97 dashboard"
+        },
+        "data_description": {
+          "sections": "Remove sections to hide them. Select them again in the order you want, from top to bottom.",
+          "tiles": "Tap to toggle a device or immediately run a scene or script.",
+          "climate": "Use a climate entity that supports cooling. Without a cooling script, Dashy selects cool mode.",
+          "alerts": "Show a badge when a binary sensor is on.",
+          "path": "For example, kitchen or living-room. The name stays fixed when you edit this dashboard.",
+          "import_legacy": "Use the trusted dashy.config.local.json in your Home Assistant configuration folder in place of the selections below."
+        }
+      }
+    },
+    "error": {
+      "empty": "Choose an entity for an enabled section or an alert.",
+      "pair": "Choose both temperature and humidity sensors.",
+      "climate": "Select an air conditioner for the climate scripts.",
+      "duplicate": "Choose each section only once.",
+      "entity": "Select a supported entity in each field.",
+      "sonos": "Select both a Sonos player and a favourites sensor.",
+      "invalid_path": "Use up to 64 letters a–z or digits with single hyphens between words.",
+      "path_taken": "That dashboard URL is already in use.",
+      "import_failed": "Check that dashy.config.local.json is in your configuration folder and contains a valid 2.97 dashboard."
+    },
+    "abort": {
+      "already_configured": "A dashboard with that URL already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dashy panel",
+        "description": "Save changes, then refresh this dashboard on its display. Other dashboards keep their own settings.",
+        "data": {
+          "preset": "Display",
+          "sections": "Sections in display order",
+          "weather": "Weather",
+          "temperature": "Indoor temperature",
+          "humidity": "Indoor humidity",
+          "tiles": "Scene tiles and toggles",
+          "controls": "Control rows",
+          "climate": "Air conditioner",
+          "cool": "Cooling script",
+          "sleep": "Sleep script",
+          "clean_air": "Clean air script",
+          "players": "Media players",
+          "alerts": "Alert badges",
+          "sonos_player": "Sonos favourites player",
+          "favorites": "Sonos favourites sensor"
+        },
+        "data_description": {
+          "sections": "Remove sections to hide them. Select them again in the order you want, from top to bottom.",
+          "tiles": "Tap to toggle a device or immediately run a scene or script.",
+          "climate": "Use a climate entity that supports cooling. Without a cooling script, Dashy selects cool mode.",
+          "alerts": "Show a badge when a binary sensor is on."
+        }
+      }
+    },
+    "error": {
+      "empty": "Choose an entity for an enabled section or an alert.",
+      "pair": "Choose both temperature and humidity sensors.",
+      "climate": "Select an air conditioner for the climate scripts.",
+      "duplicate": "Choose each section only once.",
+      "entity": "Select a supported entity in each field.",
+      "sonos": "Select both a Sonos player and a favourites sensor."
+    }
+  }
+}

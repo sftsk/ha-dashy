@@ -1,0 +1,19 @@
+{
+  "domain": "dashy",
+  "name": "Dashy",
+  "codeowners": [
+    "@sftsk"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/sftsk/ha-dashy",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/sftsk/ha-dashy/issues",
+  "version": "0.2.0"
+}

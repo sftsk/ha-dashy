@@ -216,6 +216,60 @@ describe("dashy-dashboard-panel", () => {
     vi.useRealTimers();
   });
 
+  it("keeps unchanged SVG regions and updates only the changed card", () => {
+    const panel = document.createElement("dashy-dashboard-panel") as HTMLElement & { hass: HassLike };
+    const hass = baseHass();
+    document.body.append(panel);
+    panel.hass = hass;
+    const card = (name: string) =>
+      panel.shadowRoot!.querySelector(`[data-region="${name}"]`)!.firstElementChild;
+    const weather = card("weather");
+    const scenes = card("scenes");
+    const controls = card("controls");
+    expect(scenes).toBeTruthy();
+    expect(controls).toBeTruthy();
+    for (let i = 0; i < 10; i++) panel.hass = hass;
+    expect(card("weather")).toBe(weather);
+    expect(card("scenes")).toBe(scenes);
+    expect(card("controls")).toBe(controls);
+    const changed = { ...hass.states["weather.sample_home"], state: "sunny" };
+    panel.hass = { ...hass, states: { ...hass.states, "weather.sample_home": changed } };
+    expect(card("weather")?.textContent).toContain("Sunny");
+    expect(card("controls")).toBe(controls);
+    panel.remove();
+    document.body.append(panel);
+    expect(card("weather")?.textContent).toContain("Sunny");
+    panel.remove();
+  });
+
+  it("skips unrelated updates and resumes with the latest state after hiding", () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const panel = document.createElement("dashy-dashboard-panel") as HTMLElement & { hass: HassLike };
+    const hass = baseHass();
+    try {
+      document.body.append(panel);
+      panel.hass = hass;
+      const before = vi.getTimerCount();
+      const query = vi.spyOn(panel.shadowRoot!, "querySelector");
+      panel.hass = { ...hass, states: { ...hass.states, "switch.other": hass.states["switch.sample_outlet"] } };
+      expect(query).not.toHaveBeenCalled();
+      hidden.mockReturnValue(true);
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(vi.getTimerCount()).toBe(before - 2);
+      const changed = { ...hass.states["weather.sample_home"], state: "rainy" };
+      panel.hass = { ...hass, states: { ...hass.states, "weather.sample_home": changed } };
+      expect(panel.shadowRoot!.textContent).not.toContain("Rainy");
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(panel.shadowRoot!.textContent).toContain("Rainy");
+      expect(vi.getTimerCount()).toBe(before);
+    } finally {
+      panel.remove();
+      hidden.mockRestore();
+    }
+  });
+
   it("does not render idle playlist buttons without Sonos favorites", () => {
     const callService = vi.fn().mockResolvedValue(undefined);
     const element = document.createElement("dashy-dashboard-panel") as HTMLElement & {
