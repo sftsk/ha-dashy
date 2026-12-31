@@ -30,7 +30,7 @@ afterEach(()=>{
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
-it.each(["x2", "xl", "tablet"])("mounts %s alongside 2.97 with ordered sections",preset=>{
+it.each(["x2", "xl", "tablet"])("mounts %s alongside the standalone panel with ordered sections",preset=>{
   const panel = mount(preset);
   expect(customElements.get("dashy-dashboard-panel")).not.toBe(panel.constructor);
   expect(panel.dataset.display).toBe(preset);

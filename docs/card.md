@@ -15,7 +15,7 @@ For a separate test dashboard on Home Assistant 2026.12 or newer, copy only `das
 - **Devices** open Home Assistant controls for covers, climate, humidifiers and media players.
 - Choose section order and leave any list empty to hide it. Add another Dashy card for a separate group of controls.
 
-The existing [standalone kiosk](standalone-panel.md) has its own entry point, configuration and media controls. Keep the existing kiosk URL and panel files in place. The card does not migrate or replace them. The Home Assistant frontend itself can use significant memory, so compare on the target device before switching dashboards.
+The card works independently of the [Dashy integration](../README.md) and [standalone panel](standalone-panel.md). Installing it leaves existing panels and their URLs unchanged. The Home Assistant frontend itself can use significant memory, so compare on the target device before switching dashboards.
 
 ### Optional YAML
 
@@ -48,7 +48,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The benchmark uses Node and jsdom. Its heap includes the test harness. Open `dist/demo.html` to check the mock dashboard. After an intentional card change, copy `dist/marketplace/dashy-card.js` to the repository root for installation before the first release.
+The benchmark uses Node and jsdom. Its heap includes the test harness. Open `dist/demo.html` to check the mock dashboard. After an intentional card change, copy `dist/marketplace/dashy-card.js` to the repository root for manual installation.
 
 **Keep the standalone build private.** Running `npm run build` can embed local settings in the kiosk bundle and clears dist. Never upload all of dist. The independent card build allows only the card source and styles, disables copying public assets and enforces a 6 KiB gzip budget.
 

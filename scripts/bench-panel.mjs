@@ -23,7 +23,7 @@ const dashboard = {
 };
 const sections = ["weather","environment","scenes","controls","media"];
 mkdirSync("screenshots",{recursive:true});
-console.log("2.97 entry:",entry,"gzip bytes:",gzipSync(baseline).length,"integration:",gzipSync(panel).length);
+console.log("Standalone panel entry:",entry,"gzip bytes:",gzipSync(baseline).length,"integration:",gzipSync(panel).length);
 const browser = await chromium.launch();
 try {
   for (const [preset,width,height] of [["legacy",480,854],["x2",480,854],["xl",800,1280],["tablet",960,800]]) {

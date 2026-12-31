@@ -21,7 +21,7 @@
           "alerts": "Alert badges",
           "sonos_player": "Sonos favourites player",
           "favorites": "Sonos favourites sensor",
-          "import_legacy": "Import existing 2.97 dashboard"
+          "import_legacy": "Import settings from a standalone Dashy panel"
         },
         "data_description": {
           "sections": "Remove sections to hide them. Select them again in the order you want, from top to bottom.",
@@ -29,7 +29,7 @@
           "climate": "Use a climate entity that supports cooling. Without a cooling script, Dashy selects cool mode.",
           "alerts": "Show a badge when a binary sensor is on.",
           "path": "For example, kitchen or living-room. The name stays fixed when you edit this dashboard.",
-          "import_legacy": "Use the trusted dashy.config.local.json in your Home Assistant configuration folder in place of the selections below."
+          "import_legacy": "Leave this off for a new dashboard. Turn it on to use your existing dashy.config.local.json file from the Home Assistant configuration folder instead of the selections below."
         }
       }
     },
@@ -42,7 +42,7 @@
       "sonos": "Select both a Sonos player and a favourites sensor.",
       "invalid_path": "Use up to 64 letters a–z or digits with single hyphens between words.",
       "path_taken": "That dashboard URL is already in use.",
-      "import_failed": "Check that dashy.config.local.json is in your configuration folder and contains a valid 2.97 dashboard."
+      "import_failed": "Check that dashy.config.local.json is in your configuration folder and contains valid settings for the standalone Dashy panel."
     },
     "abort": {
       "already_configured": "A dashboard with that URL already exists."

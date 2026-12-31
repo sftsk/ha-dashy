@@ -1,8 +1,8 @@
 # Dashy panel performance
 
-Local measurements from offline headless Chromium on the development Mac. Both bundles used the same synthetic states, six tiles, weather, indoor chart, two controls and idle media. The baseline was built from the local 2.97 renderer saved before the integration changes, with an empty bundled configuration. The 0.2.0 integration used the X2 preset and a mocked dashboard response for a direct link. Each page ran 1,000 warm-up updates, then 50,000 unrelated changes and 1,000 alternating changes to one tile.
+Local measurements from offline headless Chromium on the development Mac. Both bundles used the same synthetic states, six tiles, weather, indoor chart, two controls and idle media. The baseline was the [standalone Dashy panel](standalone-panel.md) (version 2.97.0), built with an empty configuration. The 0.2.0 integration used the X2 preset and a mocked dashboard response for a direct link. Each page ran 1,000 warm-up updates, then 50,000 unrelated changes and 1,000 alternating changes to one tile.
 
-| Median of three runs | 2.97 | Integration |
+| Median of three runs | Standalone panel | Home Assistant integration |
 | --- | ---: | ---: |
 | 50,000 unrelated changes | 7.8 ms | 8.4 ms |
 | Unrelated DOM mutations | 0 | 0 |
@@ -16,11 +16,11 @@ These timings measure synchronous update loops. They exclude screen painting, Ho
 
 The integration updates sections whose entities changed, uses a minute-aligned clock, and avoids the one-second progress interval when idle. It stops periodic work while the document is hidden. Chart history is bounded in memory. Settings are Python forms served by Home Assistant.
 
-Run `npm run build:integration`, then `npm run bench:panel` for the working tree's legacy entry point versus the integration. Pass a saved source entry with `npm run bench:panel -- path/to/2.97/src/main.ts` to measure a historical baseline. The benchmark uses only simulated data. Screenshots are written to `screenshots/`.
+Run `npm run build:integration`, then `npm run bench:panel` for the current standalone panel versus the integration. Pass a saved source entry with `npm run bench:panel -- path/to/standalone/src/main.ts` to measure a historical baseline. The benchmark uses only simulated data. Screenshots are written to `screenshots/`.
 
-## Pending physical X2 trial
+## How to compare both panels on a Shelly X2
 
-After deployment approval, test both routes on the same device, browser version, display brightness and entity set. Keep the kiosk startup URL unchanged. Use separate fresh browser sessions and alternate the order. Include the Home Assistant frontend in both tests.
+Test both panels on the same device, browser version, display brightness and entity set. Keep the kiosk startup URL unchanged. Use separate fresh browser sessions and alternate the order. Include the Home Assistant frontend in both tests.
 
 - Record startup time, idle CPU, browser process memory and reloads after 5, 30 and 120 minutes.
 - Compare touch latency, active media progress, frequent sensor updates and recovery after hiding or reconnecting. Use safe test entities.

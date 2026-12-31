@@ -1,10 +1,8 @@
-# Dashy Home Assistant Kiosk Panel
+# Standalone Dashy panel
 
-A lightweight Home Assistant custom panel for portrait wall tablets. It uses a vanilla TypeScript custom element, the Home Assistant-provided `hass` object, and a static Vite bundle.
-Main reasons for this to exist:
+This guide covers the manual build for a portrait wall display. For visual setup, multiple dashboards and display presets, follow the [Dashy integration guide](../README.md#install-dashy).
 
-- optimsitic UI -> shows new state before confirmed by HA
-- very ressource optimised, works on weak tablets like Shelly X2 wall display
+The standalone panel uses a custom element and a static JavaScript bundle. It receives device states from Home Assistant and updates controls immediately while it waits for confirmation. Keep builds that contain your own settings private.
 
 ## Develop
 

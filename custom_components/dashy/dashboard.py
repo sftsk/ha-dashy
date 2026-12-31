@@ -78,7 +78,7 @@ def dashboard(options):
 
 
 def legacy_options(source):
-    """Populate native selectors from a trusted 2.97 dashboard export."""
+    """Populate native selectors from a trusted standalone dashboard export."""
     env = source["environment"]
     media = source["media"]
     options = {
@@ -101,7 +101,7 @@ def legacy_options(source):
 
 
 def render_dashboard(entry):
-    """Keep 2.97 metadata for unchanged entities while allowing native edits."""
+    """Keep standalone panel metadata for unchanged entities while allowing native edits."""
     options = entry.options
     result = dashboard(options)
     source = entry.data.get("legacy")
