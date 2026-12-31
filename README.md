@@ -6,6 +6,12 @@ Set up each display in Home Assistant and bookmark its dashboard URL. Only the o
 
 <img src="docs/panel-x2.png" alt="The X2 panel with weather, a live indoor chart, six scene tiles and two control rows using simulated devices" width="300">
 
+## Why Dashy?
+
+Light switches, climate actions and media controls can show the requested state as soon as you tap. Dashy updates the display locally while Home Assistant processes the request, then reconciles it with the reported state. If the service call fails, Dashy rolls back the optimistic change and shows an error. This gives slower wall displays immediate feedback without waiting for a network round trip.
+
+The [Dashy Lite preview](docs/kiosk.md) keeps the same controls and native Home Assistant setup while skipping the full Home Assistant frontend on the display.
+
 ## Install Dashy
 
 Requires Home Assistant Core 2026.12.3 or later.
