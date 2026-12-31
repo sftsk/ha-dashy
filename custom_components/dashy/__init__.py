@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
+from aiohttp import web
 import probatio
 
 from homeassistant.components import frontend, panel_custom, websocket_api
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
@@ -43,11 +44,27 @@ def get_dashboard(hass, connection, msg):
     connection.send_result(msg["id"], result)
 
 
+class KioskView(HomeAssistantView):
+    """Serve only the generic client. All dashboard data requires WS auth."""
+
+    url = "/dashy-kiosk/{path:[a-z0-9-]+}"
+    name = "dashy:kiosk"
+    requires_auth = False
+
+    async def get(self, request, path):
+        return web.FileResponse(Path(__file__).with_name("kiosk.html"), headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "frame-ancestors 'self'",
+            "X-Content-Type-Options": "nosniff",
+        })
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """HTTP and WebSocket registrations survive entry reloads."""
     await hass.http.async_register_static_paths([
         StaticPathConfig(MODULE, str(Path(__file__).with_name("panel.js")), False)
     ])
+    hass.http.register_view(KioskView())
     websocket_api.async_register_command(hass, get_dashboard)
     return True
 

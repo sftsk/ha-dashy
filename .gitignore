@@ -8,3 +8,4 @@ screenshots/
 __pycache__/
 .venv/
 custom_components/dashy/panel.js
+custom_components/dashy/kiosk.html
