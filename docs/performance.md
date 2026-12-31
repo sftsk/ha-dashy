@@ -1,33 +1,25 @@
-# Dashy panel performance
+# Dashy vs. a native Home Assistant dashboard
 
-This benchmark compares two versions of Dashy. It did not include a native Home Assistant (Lovelace) dashboard or a physical Shelly X2.
+With ten switches on screen, Dashy used **698 KiB less JavaScript heap (4.7%)** than a native Home Assistant dashboard. Both pages loaded the Home Assistant frontend. The difference in page structure was larger than the difference in memory use.
 
-For 1,000 updates to one tile, the Dashy integration took **21.1 ms** in total, compared with **61.9 ms** for the [standalone Dashy panel](standalone-panel.md). Lower times mean faster processing.
-
-| Median of three runs | Dashy standalone panel | Dashy integration |
+| Median of three fresh page loads | Native Home Assistant (Lovelace) | Dashy integration |
 | --- | ---: | ---: |
-| 50,000 updates to an unrelated sensor | 7.8 ms | 8.4 ms |
-| Unrelated DOM mutations | 0 | 0 |
-| 1,000 on/off updates to one tile | 61.9 ms | 21.1 ms |
-| Renderer shadow DOM elements | 93 | 93 |
-| Page JavaScript heap before workload, after GC | 2,032 KiB | 2,042 KiB |
-| Page JavaScript heap after workload, after GC | 2,218 KiB | 2,095 KiB |
-| Display module, gzip | 18,712 B | 19,816 B |
+| JavaScript heap after garbage collection | 14,828 KiB | 14,130 KiB |
+| DOM nodes | 3,044 | 1,785 |
+| JavaScript event listeners | 577 | 309 |
 
-## How we measured
+These are whole-page measurements from headless Chromium on a Mac. They cover a small dashboard at rest. JavaScript heap excludes other browser memory, including graphics buffers. Node and listener counts alone cannot predict CPU use or responsiveness.
 
-Both versions ran in offline headless Chromium on a Mac with the same simulated entities, six tiles, weather, indoor chart, two controls and idle media. The standalone panel (version 2.97.0) used an empty bundled configuration. The Dashy integration (version 0.2.0) used the X2 preset and a simulated response for a direct dashboard link. Each run started with 1,000 warm-up updates, followed by the two timed workloads in table order.
+**What this means for a Shelly X2:** the test shows a modest saving in JavaScript memory. It does not establish a device RAM saving, faster taps or lower idle CPU on the X2. Charts, custom cards, media playback and kiosk wrappers can all change the result.
 
-These timings measure synchronous update loops. They exclude screen painting, Home Assistant frontend startup and device network activity. Heap includes the test page and omits native browser memory. The small increase in starting heap and bundle size matters when evaluating a low-memory device. A lower post-workload heap in these runs does not establish lower total device RAM.
+## How to repeat the comparison
 
-The integration updates sections whose entities changed, uses a minute-aligned clock, and avoids the one-second progress interval when idle. It stops periodic work while the document is hidden. Chart history is bounded in memory. Settings are Python forms served by Home Assistant.
+1. Use a clean Home Assistant instance. The test used Core 2026.12.3, frontend 20261125.7 and Dashy 0.2.0. Create ten input boolean helpers, all off.
+2. On a native dashboard, add a grid with five columns and ten built-in Button cards, one per helper. In Dashy, select the X2 preset, enable only the Scenes section and select those same ten helpers in the same order.
+3. Open each dashboard directly in a fresh browser context with a 480 × 854 viewport. The test used Chromium 160.0.8195.19 with service workers blocked, a local Home Assistant server and no kiosk wrapper. Use the same user for both dashboards.
+4. Wait 2.2 seconds after page load. Verify that ten controls are present and there are no card errors. Run Chrome DevTools Protocol commands `HeapProfiler.collectGarbage`, `Runtime.getHeapUsage` and `Memory.getDOMCounters`. Divide `usedSize` by 1,024 to get KiB.
+5. Close each context before opening the next one. Use the order native, Dashy, Dashy, native, native, Dashy. Take the median of each metric for each dashboard.
 
-Run `npm run build:integration`, then `npm run bench:panel` for the current standalone panel versus the integration. Pass a saved source entry with `npm run bench:panel -- path/to/standalone/src/main.ts` to measure a historical baseline. The benchmark uses only simulated data. Screenshots are written to `screenshots/`.
+## Testing on a wall display
 
-## How to compare both panels on a Shelly X2
-
-Test both panels on the same device, browser version, display brightness and entity set. Keep the kiosk startup URL unchanged. Use separate fresh browser sessions and alternate the order. Include the Home Assistant frontend in both tests.
-
-- Record startup time, idle CPU, browser process memory and reloads after 5, 30 and 120 minutes.
-- Compare touch latency, active media progress, frequent sensor updates and recovery after hiding or reconnecting. Use safe test entities.
-- Repeat the run and record peak memory and sustained growth. Confirm the original panel still loads. Investigate any idle CPU or memory regression before switching the kiosk.
+Compare the URLs you actually use on the same display. Match the entities, visible features, browser version and brightness. Alternate the order and record free device memory, CPU use where available, reloads and touch response after 5, 30 and 120 minutes. Check both idle and active periods. Device-wide memory includes other processes, so record browser memory separately if the device exposes it.
