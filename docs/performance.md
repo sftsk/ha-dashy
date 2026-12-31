@@ -1,16 +1,22 @@
 # Dashy panel performance
 
-Local measurements from offline headless Chromium on the development Mac. Both bundles used the same synthetic states, six tiles, weather, indoor chart, two controls and idle media. The baseline was the [standalone Dashy panel](standalone-panel.md) (version 2.97.0), built with an empty configuration. The 0.2.0 integration used the X2 preset and a mocked dashboard response for a direct link. Each page ran 1,000 warm-up updates, then 50,000 unrelated changes and 1,000 alternating changes to one tile.
+This benchmark compares two versions of Dashy. It did not include a native Home Assistant (Lovelace) dashboard or a physical Shelly X2.
 
-| Median of three runs | Standalone panel | Home Assistant integration |
+For 1,000 updates to one tile, the Dashy integration took **21.1 ms** in total, compared with **61.9 ms** for the [standalone Dashy panel](standalone-panel.md). Lower times mean faster processing.
+
+| Median of three runs | Dashy standalone panel | Dashy integration |
 | --- | ---: | ---: |
-| 50,000 unrelated changes | 7.8 ms | 8.4 ms |
+| 50,000 updates to an unrelated sensor | 7.8 ms | 8.4 ms |
 | Unrelated DOM mutations | 0 | 0 |
-| 1,000 tile changes | 61.9 ms | 21.1 ms |
+| 1,000 on/off updates to one tile | 61.9 ms | 21.1 ms |
 | Renderer shadow DOM elements | 93 | 93 |
 | Page JavaScript heap before workload, after GC | 2,032 KiB | 2,042 KiB |
 | Page JavaScript heap after workload, after GC | 2,218 KiB | 2,095 KiB |
 | Display module, gzip | 18,712 B | 19,816 B |
+
+## How we measured
+
+Both versions ran in offline headless Chromium on a Mac with the same simulated entities, six tiles, weather, indoor chart, two controls and idle media. The standalone panel (version 2.97.0) used an empty bundled configuration. The Dashy integration (version 0.2.0) used the X2 preset and a simulated response for a direct dashboard link. Each run started with 1,000 warm-up updates, followed by the two timed workloads in table order.
 
 These timings measure synchronous update loops. They exclude screen painting, Home Assistant frontend startup and device network activity. Heap includes the test page and omits native browser memory. The small increase in starting heap and bundle size matters when evaluating a low-memory device. A lower post-workload heap in these runs does not establish lower total device RAM.
 
