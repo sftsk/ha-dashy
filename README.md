@@ -10,7 +10,7 @@ Set up each display in Home Assistant and bookmark its dashboard URL. Only the o
 
 Light switches, climate actions and media controls can show the requested state as soon as you tap. Dashy updates the display locally while Home Assistant processes the request, then reconciles it with the reported state. If the service call fails, Dashy rolls back the optimistic change and shows an error. This gives slower wall displays immediate feedback without waiting for a network round trip.
 
-The [Dashy Lite preview](docs/kiosk.md) keeps the same controls and native Home Assistant setup while skipping the full Home Assistant frontend on the display.
+The optional [Dashy Lite kiosk](docs/kiosk.md) keeps the same controls and native Home Assistant setup while skipping the full Home Assistant frontend on the display.
 
 ## Install Dashy
 
@@ -100,6 +100,6 @@ npm run bench:panel
 
 The public build uses an empty configuration, allows only panel modules and excludes Vite public assets and environment files. It writes the display module to the local integration directory and packages only the explicit file list in `scripts/package-integration.py`. The release asset is **`dist/integration/dashy.zip`**. Keep the standalone `npm run build` output private. It can embed `dashy.config.local.json` and clears `dist`.
 
-The [workflow](.github/workflows/marketplace.yml) checks the integration with the Marketplace action and hassfest, exercises both frontends, and compares builds with and without a private marker. Only a pushed version tag matching the integration manifest (for example `v0.2.0`) can create a **draft** containing the verified ZIP. The npm version tracks the standalone kiosk separately. The catalog maintainers review submissions separately.
+The [workflow](.github/workflows/marketplace.yml) checks the integration with the Marketplace action and hassfest, exercises both frontends, and compares builds with and without a private marker. Only a pushed version tag matching the integration manifest (for example `v0.3.0`) can create a **draft** containing the verified ZIP. The npm version tracks the standalone kiosk separately. The catalog maintainers review submissions separately.
 
 [MIT license](LICENSE)

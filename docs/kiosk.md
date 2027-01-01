@@ -1,4 +1,4 @@
-# Lightweight kiosk preview
+# Dashy Lite kiosk
 
 Use this page on a dedicated wall display when you want Dashy without the full Home Assistant frontend. It uses the same Home Assistant integration entries, X2, XL and tablet presets, entity permissions and panel renderer.
 
@@ -6,10 +6,10 @@ Use this page on a dedicated wall display when you want Dashy without the full H
 
 1. Set up a dashboard with the [Dashy integration](../README.md#install-dashy). For example, give it the URL name `kitchen`.
 2. Sign in to Home Assistant on the wall display using a dedicated account with the permissions it needs. Save the login only on a trusted device.
-3. On the same Home Assistant origin, open `/dashy-kiosk/kitchen` with the preview integration build. This route is not included in the published 0.2.0 ZIP.
+3. On the same Home Assistant origin, open `/dashy-kiosk/kitchen` after installing or updating to Dashy 0.3.0 or later.
 4. To change the dashboard, use **Settings → Devices & services → Dashy → Configure**, then reload the kiosk.
 
-You can also try the client alongside an existing 0.2.0 installation. Build with `npm ci` and `npm run build:integration`. Copy only `dist/integration/kiosk.html` to an unused `/config/www/dashy-lite.html` and open `/local/dashy-lite.html#kitchen`. Keep the fragment in the browser bookmark. Return to `/dashy/kitchen` for the full integration.
+Return to `/dashy/kitchen` for the full integration.
 
 ## Limits and privacy
 
