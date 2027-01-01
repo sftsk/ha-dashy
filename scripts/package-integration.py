@@ -11,11 +11,12 @@ assert manifest["domain"] == root.name and manifest["config_flow"]
 assert hacs["zip_release"] and hacs["filename"] == "dashy.zip"
 files = [
     "__init__.py", "config_flow.py", "dashboard.py", "manifest.json",
-    "translations/en.json", "brand/icon.png", "panel.js", "LICENSE",
+    "translations/en.json", "brand/icon.png", "panel.js", "kiosk.html", "LICENSE",
 ]
 module = (out / "panel.js").read_bytes()
 assert b"dashy-marketplace-panel" in module
 (root / "panel.js").write_bytes(module)
+(root / "kiosk.html").write_bytes((out / "kiosk.html").read_bytes())
 with ZipFile(out / "dashy.zip", "w", ZIP_STORED) as archive:
     for name in files:
         src = Path(name) if name == "LICENSE" else root / name

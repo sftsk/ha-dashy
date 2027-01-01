@@ -86,6 +86,15 @@ class IntegrationTests(IsolatedAsyncioTestCase):
             self.assertEqual(response.status, 200)
             self.assertEqual(await response.read(), Path("dist/integration/panel.js").read_bytes())
             self.assertEqual((await client.get("/dashy-assets/config_flow.py")).status, 404)
+            kiosk = await client.get("/dashy-kiosk/kitchen")
+            self.assertEqual(kiosk.status, 200)
+            self.assertEqual(kiosk.headers["Cache-Control"], "no-store")
+            self.assertEqual(kiosk.content_type, "text/html")
+            html = await kiosk.read()
+            self.assertEqual(html, Path("dist/integration/kiosk.html").read_bytes())
+            self.assertNotIn(b"light.desk", html)
+            self.assertNotIn(b"kitchen", html)
+            self.assertEqual((await client.get("/dashy-kiosk/file.py")).status, 404)
 
     async def test_coexistence_reload_and_conflict(self):
         frontend.async_register_built_in_panel(self.hass, "custom", frontend_url_path="dashy")

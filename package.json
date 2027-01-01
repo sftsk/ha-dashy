@@ -9,14 +9,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:card": "tsc --noEmit && vite build --config vite.card.mjs && node scripts/check-card.mjs",
+    "test:kiosk": "node scripts/kiosk-browser.mjs",
     "test:browser": "node scripts/card-browser.mjs",
     "bench": "node --expose-gc scripts/bench.mjs",
     "demo": "node scripts/demo.mjs",
-    "build:integration": "tsc --noEmit && vite build --config vite.integration.mjs && python3 scripts/package-integration.py",
+    "build:integration": "tsc --noEmit && vite build --config vite.integration.mjs && node scripts/build-kiosk.mjs && python3 scripts/package-integration.py",
     "test:integration": "python3 -m unittest discover -s test -p \"test_*.py\"",
     "bench:panel": "node --expose-gc scripts/bench-panel.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
     "jsdom": "^26.1.0",
     "playwright": "1.66.0",
     "typescript": "^5.8.3",
