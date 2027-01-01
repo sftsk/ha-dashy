@@ -18,11 +18,12 @@ Requires Home Assistant Core 2026.12.3 or later.
 
 [![Open Dashy in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=sftsk&repository=ha-dashy&category=integration)
 
-1. Open the Marketplace link above as a Home Assistant administrator. If prompted, connect GitHub and add this repository as an integration. Install **Dashy**.
-2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration** and select **Dashy**.
+1. As a Home Assistant administrator, go to **Settings → Marketplace** and search for **Dashy**.
+2. Open **Dashy**, select **Install**, and follow the setup prompts. The button above also opens the Marketplace listing.
 
-For manual installation, extract the **contents** of [dashy.zip](https://github.com/sftsk/ha-dashy/releases/latest/download/dashy.zip) into a new `/config/custom_components/dashy/` directory. Check that `manifest.json` and `panel.js` are directly inside it, then follow steps 2 and 3.
+### Manual installation
+
+Extract the contents of [dashy.zip](https://github.com/sftsk/ha-dashy/releases/latest/download/dashy.zip) into `/config/custom_components/dashy/`. Check that `manifest.json` and `panel.js` are directly inside that folder. Restart Home Assistant, then go to **Settings → Devices & services → Add integration** and select **Dashy**.
 
 ## Create your first dashboard
 
